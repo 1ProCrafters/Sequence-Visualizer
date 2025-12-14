@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DNA Sequence Alignment Visualization Tool</title>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🧬 DNA Sequence Alignment Visualization Tool</h1>
+        <p>
+          Advanced MSA Visualization with NGS Support & 3D Double Helix
+          Rendering
+        </p>
+      </div>
+
+      <div class="main-content">
+        <div class="sidebar">
+          <div class="section">
+            <h3>📁 Data Import</h3>
+            <label>Import Format:</label>
+            <select id="formatSelect">
+              <option value="fasta">FASTA</option>
+              <option value="clustal">Clustal</option>
+              <option value="phylip">Phylip</option>
+              <option value="sam">SAM/BAM</option>
+            </select>
+            <label>Select File:</label>
+            <input
+              type="file"
+              id="fileInput"
+              accept=".fasta,.fa,.aln,.phy,.sam,.bam,.txt"
+            />
+            <button class="btn btn-primary" onclick="loadFile()">
+              Load Sequences
+            </button>
+            <button class="btn btn-secondary" onclick="loadSampleData()">
+              Load Sample Data
+            </button>
+          </div>
+        </div>
+
+        <div class="viewer">
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab('alignment')">
+              Alignment View
+            </button>
+            <button class="tab" onclick="switchTab('helix')">
+              3D Double Helix
+            </button>
+            <button class="tab" onclick="switchTab('stats')">Statistics</button>
+          </div>
+
+          <div id="alignmentTab" class="tab-content active">
+            <canvas id="alignmentCanvas" width="1200" height="600"></canvas>
+          </div>
+
+          <div id="helixTab" class="tab-content">
+            <canvas id="helixCanvas" width="1200" height="600"></canvas>
+          </div>
+
+          <div id="statsTab" class="tab-content">
+            <div class="stats-panel" id="statsPanel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Processing sequences...</p>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+  </body>
+</html>
