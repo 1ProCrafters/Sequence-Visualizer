@@ -40,6 +40,82 @@
               Load Sample Data
             </button>
           </div>
+
+          <div class="section">
+            <h3>🎨 Color Scheme</h3>
+            <label>Scheme:</label>
+            <select id="colorScheme" onchange="updateColorScheme()">
+              <option value="nucleotide">Nucleotide (DNA)</option>
+              <option value="amino">Amino Acid</option>
+              <option value="conservation">Conservation</option>
+              <option value="hydrophobic">Hydrophobicity</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+
+          <div class="section">
+            <h3>🔍 Navigation</h3>
+            <div class="search-box">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Search sequence..."
+              />
+              <button class="btn btn-primary" onclick="searchSequence()">
+                Go
+              </button>
+            </div>
+            <label>Position:</label>
+            <input
+              type="number"
+              id="positionInput"
+              min="0"
+              value="0"
+              onchange="jumpToPosition()"
+            />
+            <label>Zoom Level:</label>
+            <input
+              type="range"
+              id="zoomSlider"
+              min="5"
+              max="30"
+              value="15"
+              oninput="updateZoom()"
+            />
+            <button class="btn btn-secondary" onclick="resetView()">
+              Reset View
+            </button>
+          </div>
+
+          <div class="section">
+            <h3>📊 Analysis</h3>
+            <button class="btn btn-primary" onclick="calculateConservation()">
+              Calculate Conservation
+            </button>
+            <button class="btn btn-primary" onclick="findVariants()">
+              Find Variants
+            </button>
+            <button class="btn btn-secondary" onclick="exportAlignment()">
+              Export Alignment
+            </button>
+          </div>
+
+          <div class="section">
+            <h3>🏷️ Features</h3>
+            <label>Add Feature:</label>
+            <input type="text" id="featureName" placeholder="Feature name" />
+            <input
+              type="number"
+              id="featureStart"
+              placeholder="Start"
+              min="0"
+            />
+            <input type="number" id="featureEnd" placeholder="End" min="0" />
+            <input type="color" id="featureColor" value="#ff0000" />
+            <button class="btn btn-primary" onclick="addFeature()">
+              Add Feature
+            </button>
+          </div>
         </div>
 
         <div class="viewer">
@@ -54,10 +130,74 @@
           </div>
 
           <div id="alignmentTab" class="tab-content active">
+            <div class="controls-bar">
+              <div class="control-group">
+                <label>Cell Size:</label>
+                <input
+                  type="range"
+                  id="cellSize"
+                  min="10"
+                  max="40"
+                  value="20"
+                  oninput="updateDisplay()"
+                />
+              </div>
+              <div class="control-group">
+                <label>Show Consensus:</label>
+                <input
+                  type="checkbox"
+                  id="showConsensus"
+                  checked
+                  onchange="updateDisplay()"
+                />
+              </div>
+              <div class="control-group">
+                <label>Show Features:</label>
+                <input
+                  type="checkbox"
+                  id="showFeatures"
+                  checked
+                  onchange="updateDisplay()"
+                />
+              </div>
+            </div>
+
+            <canvas id="consensusTrack" width="1200" height="50"></canvas>
+            <canvas id="featureTrack" width="1200" height="40"></canvas>
             <canvas id="alignmentCanvas" width="1200" height="600"></canvas>
+
+            <div class="legend" id="legend"></div>
           </div>
 
           <div id="helixTab" class="tab-content">
+            <div class="controls-bar">
+              <div class="control-group">
+                <label>Rotation Speed:</label>
+                <input
+                  type="range"
+                  id="rotationSpeed"
+                  min="0"
+                  max="5"
+                  step="0.1"
+                  value="1"
+                  oninput="updateHelixRotation()"
+                />
+              </div>
+              <div class="control-group">
+                <label>Helix Position:</label>
+                <input
+                  type="range"
+                  id="helixPosition"
+                  min="0"
+                  max="100"
+                  value="0"
+                  oninput="updateHelixSequence()"
+                />
+              </div>
+              <button class="btn btn-secondary" onclick="toggleHelixRotation()">
+                Play/Pause
+              </button>
+            </div>
             <canvas id="helixCanvas" width="1200" height="600"></canvas>
           </div>
 
