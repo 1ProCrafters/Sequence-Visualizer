@@ -647,3 +647,90 @@ function updateHelixSequence() {
         drawHelix();
     }
 }
+
+// ============================================
+// STATISTICS AND UI UPDATES
+// ============================================
+
+function updateStats() {
+    const panel = document.getElementById('statsPanel');
+    if (!panel) return;
+
+    panel.innerHTML = '';
+
+    if (sequences.length === 0) return;
+
+    const stats = [
+        {
+            label: 'Sequences',
+            value: sequences.length
+        },
+        {
+            label: 'Alignment Length',
+            value: alignmentMatrix[0] ? alignmentMatrix[0].length : 0
+        },
+        {
+            label: 'Average Conservation',
+            value: conservation.length > 0 ?
+                (conservation.reduce((a, b) => a + b, 0) / conservation.length * 100).toFixed(1) + '%' : 'N/A'
+        },
+        {
+            label: 'GC Content',
+            value: calculateGCContent()
+        },
+        {
+            label: 'Gap Percentage',
+            value: calculateGapPercentage()
+        },
+        {
+            label: 'Features Annotated',
+            value: features.length
+        }
+    ];
+
+    stats.forEach(stat => {
+        const card = document.createElement('div');
+        card.className = 'stat-card';
+        card.innerHTML = `
+            <h4>${stat.label}</h4>
+            <p>${stat.value}</p>
+        `;
+        panel.appendChild(card);
+    });
+}
+
+function calculateQualityScore(sequence) {
+    // Simplified quality score calculation
+    let score = 0;
+    const bases = sequence.replace(/-/g, '');
+    const gcContent = (bases.match(/[GC]/g) || []).length / bases.length;
+    const nContent = (bases.match(/N/g) || []).length / bases.length;
+
+    score = (1 - nContent) * 100;
+    score *= (0.4 <= gcContent && gcContent <= 0.6) ? 1 : 0.8;
+
+    return score.toFixed(2);
+}
+
+function generateTreeData() {
+    if (sequences.length < 2) return null;
+
+    const distances = [];
+    for (let i = 0; i < sequences.length; i++) {
+        distances[i] = [];
+        for (let j = 0; j < sequences.length; j++) {
+            if (i === j) {
+                distances[i][j] = 0;
+            } else {
+                let diff = 0;
+                const len = Math.min(sequences[i].sequence.length, sequences[j].sequence.length);
+                for (let k = 0; k < len; k++) {
+                    if (sequences[i].sequence[k] !== sequences[j].sequence[k]) diff++;
+                }
+                distances[i][j] = diff / len;
+            }
+        }
+    }
+
+    return distances;
+}
