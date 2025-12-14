@@ -734,3 +734,130 @@ function generateTreeData() {
 
     return distances;
 }
+
+// ============================================
+// EVENT HANDLERS AND INTERACTIONS
+// ============================================
+
+function initializeEventHandlers() {
+    const alignmentCanvas = document.getElementById('alignmentCanvas');
+    const tooltip = document.getElementById('tooltip');
+
+    if (alignmentCanvas && tooltip) {
+        // Mouse move for tooltip
+        alignmentCanvas.addEventListener('mousemove', (e) => {
+            const rect = alignmentCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const cellSize = viewState.cellSize;
+            const col = Math.floor(x / cellSize) + viewState.offsetX;
+            const row = Math.floor(y / cellSize) + viewState.offsetY;
+
+            if (row < alignmentMatrix.length && col < alignmentMatrix[0].length) {
+                const base = alignmentMatrix[row][col];
+                const seqId = sequences[row].id;
+                const conserv = conservation[col] ? (conservation[col] * 100).toFixed(1) : 'N/A';
+
+                tooltip.style.display = 'block';
+                tooltip.style.left = (e.clientX + 10) + 'px';
+                tooltip.style.top = (e.clientY + 10) + 'px';
+                tooltip.innerHTML = `
+                    <strong>${seqId}</strong><br>
+                    Position: ${col + 1}<br>
+                    Base: ${base}<br>
+                    Conservation: ${conserv}%
+                `;
+            } else {
+                tooltip.style.display = 'none';
+            }
+        });
+
+        // Mouse leave
+        alignmentCanvas.addEventListener('mouseleave', () => {
+            tooltip.style.display = 'none';
+        });
+
+        // Wheel scroll
+        alignmentCanvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+
+            if (e.shiftKey) {
+                // Horizontal scroll
+                viewState.offsetX += e.deltaY > 0 ? 5 : -5;
+                viewState.offsetX = Math.max(0, viewState.offsetX);
+            } else {
+                // Vertical scroll
+                viewState.offsetY += e.deltaY > 0 ? 1 : -1;
+                viewState.offsetY = Math.max(0, Math.min(sequences.length - 10, viewState.offsetY));
+            }
+
+            updateDisplay();
+        });
+
+        // Click to select
+        alignmentCanvas.addEventListener('click', (e) => {
+            const rect = alignmentCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+
+            const cellSize = viewState.cellSize;
+            const col = Math.floor(x / cellSize) + viewState.offsetX;
+
+            const posInput = document.getElementById('positionInput');
+            if (posInput) posInput.value = col;
+            viewState.offsetX = col;
+            updateDisplay();
+        });
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+
+        switch (e.key) {
+            case 'ArrowLeft':
+                viewState.offsetX = Math.max(0, viewState.offsetX - 5);
+                updateDisplay();
+                break;
+            case 'ArrowRight':
+                viewState.offsetX += 5;
+                updateDisplay();
+                break;
+            case 'ArrowUp':
+                viewState.offsetY = Math.max(0, viewState.offsetY - 1);
+                updateDisplay();
+                break;
+            case 'ArrowDown':
+                viewState.offsetY = Math.min(sequences.length - 10, viewState.offsetY + 1);
+                updateDisplay();
+                break;
+            case '+':
+            case '=':
+                const zoomSlider = document.getElementById('zoomSlider');
+                if (zoomSlider) {
+                    zoomSlider.value = Math.min(30, parseInt(zoomSlider.value) + 2);
+                    updateZoom();
+                }
+                break;
+            case '-':
+                const zoomSlider2 = document.getElementById('zoomSlider');
+                if (zoomSlider2) {
+                    zoomSlider2.value = Math.max(5, parseInt(zoomSlider2.value) - 2);
+                    updateZoom();
+                }
+                break;
+        }
+    });
+}
+
+// Initialize on window load
+window.addEventListener('load', () => {
+    loadSampleData();
+    initializeEventHandlers();
+    updateLegend();
+});
+
+// Handle window resize
+window.addEventListener('resize', () => {
+    updateDisplay();
+});
