@@ -199,3 +199,141 @@ function processSequences() {
     updateStats();
     showLoading(false);
 }
+
+// ============================================
+// CONSENSUS AND CONSERVATION ANALYSIS
+// ============================================
+
+function calculateConsensus() {
+    if (alignmentMatrix.length === 0) return;
+
+    const length = alignmentMatrix[0].length;
+    consensus = [];
+    conservation = [];
+
+    for (let i = 0; i < length; i++) {
+        const column = alignmentMatrix.map(row => row[i]);
+        const counts = {};
+
+        column.forEach(base => {
+            if (base !== '-') {
+                counts[base] = (counts[base] || 0) + 1;
+            }
+        });
+
+        let maxBase = '-';
+        let maxCount = 0;
+
+        for (let base in counts) {
+            if (counts[base] > maxCount) {
+                maxCount = counts[base];
+                maxBase = base;
+            }
+        }
+
+        consensus.push(maxBase);
+        conservation.push(maxCount / column.length);
+    }
+}
+
+function calculateConservation() {
+    if (sequences.length === 0) {
+        alert('Please load sequences first');
+        return;
+    }
+    calculateConsensus();
+    updateDisplay();
+    alert('Conservation calculated successfully');
+}
+
+function findVariants() {
+    if (sequences.length < 2) {
+        alert('Need at least 2 sequences');
+        return;
+    }
+
+    let variants = 0;
+    for (let i = 0; i < conservation.length; i++) {
+        if (conservation[i] < 1.0 && conservation[i] > 0) {
+            variants++;
+        }
+    }
+
+    alert(`Found ${variants} variant positions`);
+}
+
+function calculateGCContent() {
+    if (sequences.length === 0) return 'N/A';
+
+    let total = 0, gc = 0;
+    sequences.forEach(seq => {
+        for (let base of seq.sequence) {
+            if (base !== '-' && base !== 'N') {
+                total++;
+                if (base === 'G' || base === 'C') gc++;
+            }
+        }
+    });
+
+    return total > 0 ? ((gc / total) * 100).toFixed(1) + '%' : 'N/A';
+}
+
+function calculateGapPercentage() {
+    if (alignmentMatrix.length === 0) return 'N/A';
+
+    let total = 0, gaps = 0;
+    alignmentMatrix.forEach(row => {
+        row.forEach(base => {
+            total++;
+            if (base === '-') gaps++;
+        });
+    });
+
+    return total > 0 ? ((gaps / total) * 100).toFixed(1) + '%' : 'N/A';
+}
+
+function calculatePairwiseIdentity() {
+    if (sequences.length < 2) return null;
+
+    const identities = [];
+    for (let i = 0; i < sequences.length; i++) {
+        for (let j = i + 1; j < sequences.length; j++) {
+            let matches = 0;
+            let compared = 0;
+
+            const len = Math.min(sequences[i].sequence.length, sequences[j].sequence.length);
+            for (let k = 0; k < len; k++) {
+                const base1 = sequences[i].sequence[k];
+                const base2 = sequences[j].sequence[k];
+
+                if (base1 !== '-' && base2 !== '-') {
+                    compared++;
+                    if (base1 === base2) matches++;
+                }
+            }
+
+            identities.push({
+                seq1: sequences[i].id,
+                seq2: sequences[j].id,
+                identity: compared > 0 ? (matches / compared * 100).toFixed(2) : 0
+            });
+        }
+    }
+
+    return identities;
+}
+
+function findMotif(motif) {
+    if (sequences.length === 0) return [];
+
+    const matches = [];
+    sequences.forEach((seq, seqIdx) => {
+        let pos = seq.sequence.indexOf(motif);
+        while (pos !== -1) {
+            matches.push({ sequence: seq.id, position: pos });
+            pos = seq.sequence.indexOf(motif, pos + 1);
+        }
+    });
+
+    return matches;
+}
