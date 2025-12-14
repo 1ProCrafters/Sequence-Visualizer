@@ -337,3 +337,126 @@ function findMotif(motif) {
 
     return matches;
 }
+
+// ============================================
+// CANVAS RENDERING
+// ============================================
+
+function updateDisplay() {
+    if (alignmentMatrix.length === 0) return;
+
+    const canvas = document.getElementById('alignmentCanvas');
+    const ctx = canvas.getContext('2d');
+    const cellSize = parseInt(document.getElementById('cellSize')?.value || 20);
+
+    viewState.cellSize = cellSize;
+
+    const visibleCols = Math.floor(canvas.width / cellSize);
+    const visibleRows = Math.floor(canvas.height / cellSize);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw alignment
+    for (let row = 0; row < Math.min(visibleRows, alignmentMatrix.length); row++) {
+        for (let col = 0; col < Math.min(visibleCols, alignmentMatrix[row].length); col++) {
+            const actualCol = col + viewState.offsetX;
+            const actualRow = row + viewState.offsetY;
+
+            if (actualRow >= alignmentMatrix.length || actualCol >= alignmentMatrix[actualRow].length) continue;
+
+            const base = alignmentMatrix[actualRow][actualCol];
+            ctx.fillStyle = currentColorScheme[base] || '#CCCCCC';
+            ctx.fillRect(col * cellSize, row * cellSize, cellSize - 1, cellSize - 1);
+
+            // Draw base letter
+            if (cellSize > 12) {
+                ctx.fillStyle = '#000000';
+                ctx.font = `${cellSize - 4}px monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(base, col * cellSize + cellSize / 2, row * cellSize + cellSize / 2);
+            }
+        }
+    }
+
+    drawConsensusTrack();
+    drawFeatureTrack();
+    updateLegend();
+}
+
+function drawConsensusTrack() {
+    const showConsensus = document.getElementById('showConsensus');
+    if (!showConsensus || !showConsensus.checked) return;
+
+    const canvas = document.getElementById('consensusTrack');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const cellSize = viewState.cellSize;
+
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const visibleCols = Math.floor(canvas.width / cellSize);
+
+    for (let col = 0; col < Math.min(visibleCols, conservation.length); col++) {
+        const actualCol = col + viewState.offsetX;
+        if (actualCol >= conservation.length) continue;
+
+        const height = conservation[actualCol] * 40;
+        const hue = conservation[actualCol] * 120;
+        ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+        ctx.fillRect(col * cellSize, 50 - height, cellSize - 1, height);
+    }
+}
+
+function drawFeatureTrack() {
+    const showFeatures = document.getElementById('showFeatures');
+    if (!showFeatures || !showFeatures.checked) return;
+
+    const canvas = document.getElementById('featureTrack');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const cellSize = viewState.cellSize;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    features.forEach(feature => {
+        const startX = (feature.start - viewState.offsetX) * cellSize;
+        const width = (feature.end - feature.start) * cellSize;
+
+        if (startX + width > 0 && startX < canvas.width) {
+            ctx.fillStyle = feature.color;
+            ctx.fillRect(Math.max(0, startX), 10, Math.min(width, canvas.width - startX), 20);
+
+            if (cellSize > 15) {
+                ctx.fillStyle = '#000000';
+                ctx.font = '12px sans-serif';
+                ctx.fillText(feature.name, startX + 5, 25);
+            }
+        }
+    });
+}
+
+function updateLegend() {
+    const legend = document.getElementById('legend');
+    if (!legend) return;
+
+    legend.innerHTML = '<strong style="margin-right: 15px;">Legend:</strong>';
+
+    const bases = Object.keys(currentColorScheme);
+    bases.forEach(base => {
+        if (base !== '-') {
+            const item = document.createElement('div');
+            item.className = 'legend-item';
+            item.innerHTML = `
+                <div class="legend-color" style="background-color: ${currentColorScheme[base]}"></div>
+                <span>${base}</span>
+            `;
+            legend.appendChild(item);
+        }
+    });
+}
