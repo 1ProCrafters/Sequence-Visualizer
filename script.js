@@ -559,3 +559,91 @@ function switchTab(tabName) {
         updateStats();
     }
 }
+
+// ============================================
+// 3D DOUBLE HELIX VISUALIZATION
+// ============================================
+
+function drawHelix() {
+    const canvas = document.getElementById('helixCanvas');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#16213e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (sequences.length === 0) return;
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 80;
+    const helixLength = 400;
+    const turns = 3;
+    const steps = 100;
+
+    const seq = sequences[0].sequence;
+    const helixPosSlider = document.getElementById('helixPosition');
+    const startPos = helixPosSlider ?
+        Math.floor((parseInt(helixPosSlider.value) / 100) * seq.length) : 0;
+
+    // Draw helix strands
+    for (let strand = 0; strand < 2; strand++) {
+        for (let i = 0; i < steps; i++) {
+            const t = i / steps;
+            const angle = t * Math.PI * 2 * turns + helixRotation + (strand * Math.PI);
+            const z = t * helixLength - helixLength / 2;
+
+            const x = centerX + Math.cos(angle) * radius * (1 + z / helixLength * 0.3);
+            const y = centerY + z * 0.8;
+
+            const baseIdx = Math.floor(startPos + t * 20) % seq.length;
+            const base = seq[baseIdx];
+
+            // Draw base pair connections
+            if (i % 3 === 0) {
+                const oppositeAngle = angle + Math.PI;
+                const oppositeX = centerX + Math.cos(oppositeAngle) * radius * (1 + z / helixLength * 0.3);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(oppositeX, y);
+                ctx.stroke();
+            }
+
+            // Draw nucleotide
+            ctx.fillStyle = currentColorScheme[base] || '#CCCCCC';
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    if (helixAnimating) {
+        const rotSpeedSlider = document.getElementById('rotationSpeed');
+        const speed = rotSpeedSlider ? parseFloat(rotSpeedSlider.value) : 1;
+        helixRotation += speed * 0.02;
+        requestAnimationFrame(drawHelix);
+    }
+}
+
+function toggleHelixRotation() {
+    helixAnimating = !helixAnimating;
+    if (helixAnimating) drawHelix();
+}
+
+function updateHelixRotation() {
+    // Rotation speed is updated in real-time during animation
+}
+
+function updateHelixSequence() {
+    if (!helixAnimating) {
+        drawHelix();
+    }
+}
