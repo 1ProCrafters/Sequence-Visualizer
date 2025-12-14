@@ -460,3 +460,102 @@ function updateLegend() {
         }
     });
 }
+
+// ============================================
+// NAVIGATION AND CONTROLS
+// ============================================
+
+function updateZoom() {
+    const zoomSlider = document.getElementById('zoomSlider');
+    if (zoomSlider) {
+        viewState.zoom = parseInt(zoomSlider.value);
+        updateDisplay();
+    }
+}
+
+function jumpToPosition() {
+    const posInput = document.getElementById('positionInput');
+    if (posInput) {
+        viewState.offsetX = parseInt(posInput.value);
+        updateDisplay();
+    }
+}
+
+function resetView() {
+    viewState.offsetX = 0;
+    viewState.offsetY = 0;
+    updateDisplay();
+}
+
+function searchSequence() {
+    const query = document.getElementById('searchInput').value.toUpperCase();
+    if (!query || sequences.length === 0) return;
+
+    const seq = sequences[0].sequence;
+    const index = seq.indexOf(query);
+
+    if (index !== -1) {
+        viewState.offsetX = index;
+        const posInput = document.getElementById('positionInput');
+        if (posInput) posInput.value = index;
+        updateDisplay();
+    } else {
+        alert('Sequence not found');
+    }
+}
+
+function addFeature() {
+    const name = document.getElementById('featureName').value;
+    const start = parseInt(document.getElementById('featureStart').value);
+    const end = parseInt(document.getElementById('featureEnd').value);
+    const color = document.getElementById('featureColor').value;
+
+    if (name && !isNaN(start) && !isNaN(end)) {
+        features.push({ name, start, end, color });
+        updateDisplay();
+
+        document.getElementById('featureName').value = '';
+        document.getElementById('featureStart').value = '';
+        document.getElementById('featureEnd').value = '';
+    }
+}
+
+function exportAlignment() {
+    if (sequences.length === 0) return;
+
+    let fasta = '';
+    sequences.forEach(seq => {
+        fasta += `>${seq.id}\n${seq.sequence}\n`;
+    });
+
+    const blob = new Blob([fasta], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'alignment.fasta';
+    a.click();
+}
+
+function switchTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    event.target.classList.add('active');
+
+    // Update tab content
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+
+    if (tabName === 'alignment') {
+        document.getElementById('alignmentTab').classList.add('active');
+    } else if (tabName === 'helix') {
+        document.getElementById('helixTab').classList.add('active');
+        helixAnimating = true;
+        drawHelix();
+    } else if (tabName === 'stats') {
+        document.getElementById('statsTab').classList.add('active');
+        updateStats();
+    }
+}
